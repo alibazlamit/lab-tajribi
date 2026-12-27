@@ -106,6 +106,7 @@ const social = settings.social.filter((s) => s.name !== 'email');
     </footer>
 
     <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+      <div class="lb-ambient" aria-hidden="true"></div>
       <button class="close" type="button" data-lb-close>Close</button>
       <figure><img alt="" /></figure>
       <div class="bar">
@@ -123,6 +124,19 @@ const social = settings.social.filter((s) => s.name !== 'email');
       let lbIndex = 0;
       const lb = () => document.getElementById('lightbox') as HTMLDialogElement | null;
 
+      // Many originals are small (around 600px). The viewer enlarges them to fill the screen,
+      // up to 2.4 times their real size, past which they turn too soft.
+      function fitImage() {
+        const img = lb()?.querySelector<HTMLImageElement>('figure img');
+        if (!img || !img.naturalWidth) return;
+        const side = innerWidth < 700 ? 8 : 32;
+        const s = Math.min((innerWidth - side * 2) / img.naturalWidth, (innerHeight - 96) / img.naturalHeight, 2.4);
+        img.style.width = Math.round(img.naturalWidth * s) + 'px';
+        img.style.height = Math.round(img.naturalHeight * s) + 'px';
+      }
+      addEventListener('resize', fitImage);
+      document.addEventListener('load', (e) => (e.target as HTMLElement).matches?.('.lightbox figure img') && fitImage(), true);
+
       function showImage(i: number) {
         const box = lb();
         if (!box || !lbItems.length) return;
@@ -130,6 +144,9 @@ const social = settings.social.filter((s) => s.name !== 'email');
         const a = lbItems[lbIndex];
         const img = box.querySelector('img')!;
         img.src = a.href;
+        // The same picture, enlarged and blurred, fills the space around it. The small copy is already loaded, so it shows at once.
+        const small = a.querySelector('img');
+        box.querySelector<HTMLElement>('.lb-ambient')!.style.backgroundImage = `url("${small?.currentSrc || a.href}")`;
         img.alt = a.querySelector('img')?.alt || '';
         const cap = a.dataset.caption || '';
         box.querySelector('[data-lb-caption]')!.textContent = `${cap ? cap + '  ' : ''}${lbIndex + 1} of ${lbItems.length}`;
