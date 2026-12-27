@@ -1,0 +1,70 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { image } from '../lib/site';
+
+interface Item {
+  image?: string | null;
+  caption?: string | null;
+}
+interface Props {
+  items: Item[];
+  alt: string;
+}
+const { items, alt } = Astro.props;
+
+const resolved = (
+  await Promise.all(
+    items.map(async (item) => {
+      const src = image(item.image);
+      if (!src) return null;
+      const animated = src.format === 'gif';
+      const full = animated ? { src: src.src } : await getImage({ src, width: Math.min(src.width, 2000), format: 'webp' });
+      return { src, full: full.src, caption: item.caption || '', animated };
+    }),
+  )
+).filter((x) => x !== null);
+
+// A quiet rhythm: rows of 4+2, 2+4, 3+3, 2+2+2 columns, and a lone last image goes full width.
+const rows = [
+  ['wide', ''],
+  ['', 'wide'],
+  ['half', 'half'],
+  ['', '', ''],
+];
+const shapes: string[] = [];
+for (let r = 0; shapes.length < resolved.length; r++) shapes.push(...rows[r % rows.length]);
+const n = resolved.length;
+const rem = (() => {
+  let count = 0;
+  for (let r = 0; ; r++) {
+    const len = rows[r % rows.length].length;
+    if (count + len > n) return { start: count, left: n - count };
+    count += len;
+    if (count === n) return { start: n, left: 0 };
+  }
+})();
+if (rem.left === 1) shapes[rem.start] = 'full';
+if (rem.left === 2) shapes[rem.start] = shapes[rem.start + 1] = 'half';
+---
+
+{
+  resolved.length > 0 && (
+    <div class="gallery">
+      {resolved.map((g, i) => (
+        <a href={g.full} class={shapes[i]} data-zoom data-astro-reload data-caption={g.caption}>
+          {g.animated ? (
+            <img src={g.src.src} alt={g.caption || `${alt}, image ${i + 1}`} loading="lazy" />
+          ) : (
+            <Image
+              src={g.src}
+              alt={g.caption || `${alt}, image ${i + 1}`}
+              widths={[480, 800, 1200, 1600]}
+              sizes={shapes[i] === 'full' ? '100vw' : shapes[i] === 'wide' ? '(max-width:700px) 50vw, 66vw' : '(max-width:700px) 50vw, 40vw'}
+              loading="lazy"
+            />
+          )}
+        </a>
+      ))}
+    </div>
+  )
+}

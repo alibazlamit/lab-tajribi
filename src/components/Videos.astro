@@ -1,0 +1,29 @@
+---
+import { videoEmbed } from '../lib/site';
+
+interface Props {
+  links: string[];
+  title: string;
+}
+const { links, title } = Astro.props;
+const videos = links.map(videoEmbed).filter((v) => v !== null);
+---
+
+{
+  videos.length > 0 && (
+    <div class="videos">
+      {videos.map((v, i) => (
+        <div class="video">
+          <button type="button" data-video={v.src} aria-label={`Play video ${videos.length > 1 ? i + 1 + ' of ' : ''}${title}`}>
+            {v.thumb && <img src={v.thumb} alt="" loading="lazy" />}
+            <span class="play">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

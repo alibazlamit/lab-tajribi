@@ -1,0 +1,233 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { Image } from 'astro:assets';
+import '../styles/global.css';
+import Band from '../components/Band.astro';
+import logo from '../assets/brand/logo.png';
+import { settings, url } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+const { title, description, image } = Astro.props;
+const fullTitle = title ? `${title} | Lab Tajribi` : 'Lab Tajribi | Creative expressions by Rusaila Bazlamit';
+const desc =
+  description ||
+  'Lab Tajribi is the creative practice of Rusaila Bazlamit: video art, interactive installations, art curation and community projects.';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/', label: 'Projects', match: (p: string) => p === url('/') || p.startsWith(url('/portfolio/')) },
+  { href: '/research/', label: 'Research' },
+  { href: '/photography/', label: 'Photography' },
+  { href: '/about/', label: 'About Rusaila', match: (p: string) => p.startsWith(url('/about/')) || p.startsWith(url('/artist-c-v/')) },
+  { href: '/contact/', label: 'Contact' },
+];
+const current = (n: (typeof nav)[number]) => (n.match ? n.match(path) : path.startsWith(url(n.href)));
+const canonical = new URL(path, Astro.site);
+const social = settings.social.filter((s) => s.name !== 'email');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={logo.src} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      (() => {
+        const apply = () => {
+          const saved = localStorage.getItem('theme');
+          const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href={url('/')} aria-label="Lab Tajribi, home">
+          <Image src={logo} alt="" width={104} height={104} loading="eager" />
+        </a>
+        <div style="display:flex;align-items:center;gap:.6rem">
+          <nav class="nav" id="nav" aria-label="Main">
+            {
+              nav.map((n) => (
+                <a href={url(n.href)} aria-current={current(n) ? 'page' : undefined}>
+                  {n.label}
+                </a>
+              ))
+            }
+          </nav>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark">
+            <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+              ><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg
+            >
+            <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+              ><circle cx="12" cy="12" r="4" fill="currentColor"></circle><path
+                d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"></path></svg
+            >
+          </button>
+          <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-label="Menu" aria-controls="nav" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"
+              ><path d="M4 8h16M4 16h16"></path></svg
+            >
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <Band />
+      <div class="wrap">
+        <p>© {new Date().getFullYear()} Lab Tajribi. Creative expressions by Rusaila Bazlamit.</p>
+        <div class="social">
+          {social.map((s) => <a href={s.url} rel="noopener">{s.name === 'twitter' ? 'X / Twitter' : s.name}</a>)}
+        </div>
+      </div>
+    </footer>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+      <button class="close" type="button" data-lb-close>Close</button>
+      <figure><img alt="" /></figure>
+      <div class="bar">
+        <span data-lb-caption></span>
+        <div class="steps">
+          <button type="button" data-lb-step="-1">Previous</button>
+          <button type="button" data-lb-step="1">Next</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script>
+      // One set of delegated listeners, so nothing needs re-wiring after a page transition.
+      let lbItems: HTMLAnchorElement[] = [];
+      let lbIndex = 0;
+      const lb = () => document.getElementById('lightbox') as HTMLDialogElement | null;
+
+      function showImage(i: number) {
+        const box = lb();
+        if (!box || !lbItems.length) return;
+        lbIndex = (i + lbItems.length) % lbItems.length;
+        const a = lbItems[lbIndex];
+        const img = box.querySelector('img')!;
+        img.src = a.href;
+        img.alt = a.querySelector('img')?.alt || '';
+        const cap = a.dataset.caption || '';
+        box.querySelector('[data-lb-caption]')!.textContent = `${cap ? cap + '  ' : ''}${lbIndex + 1} of ${lbItems.length}`;
+      }
+
+      function withTransition(fn: () => void) {
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduce && 'startViewTransition' in document) (document as any).startViewTransition(fn);
+        else fn();
+      }
+
+      document.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+
+        if (t.closest('[data-theme-toggle]')) {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('theme', next);
+          return;
+        }
+
+        const menu = t.closest<HTMLElement>('[data-menu-toggle]');
+        if (menu) {
+          const open = document.getElementById('nav')!.classList.toggle('open');
+          menu.setAttribute('aria-expanded', String(open));
+          return;
+        }
+
+        const filter = t.closest<HTMLButtonElement>('[data-filter]');
+        if (filter) {
+          const value = filter.dataset.filter!;
+          withTransition(() => {
+            document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === filter)));
+            document.querySelectorAll<HTMLElement>('[data-cats]').forEach((card) => {
+              card.hidden = value !== '*' && !card.dataset.cats!.split(' ').includes(value);
+            });
+          });
+          return;
+        }
+
+        const zoom = t.closest<HTMLAnchorElement>('[data-zoom]');
+        if (zoom) {
+          e.preventDefault();
+          lbItems = [...document.querySelectorAll<HTMLAnchorElement>('[data-zoom]')];
+          showImage(lbItems.indexOf(zoom));
+          lb()?.showModal();
+          return;
+        }
+        const step = t.closest<HTMLElement>('[data-lb-step]');
+        if (step) return showImage(lbIndex + Number(step.dataset.lbStep));
+        if (t.closest('[data-lb-close]') || t.matches('.lightbox figure')) return lb()?.close();
+
+        const play = t.closest<HTMLButtonElement>('[data-video]');
+        if (play) {
+          const frame = document.createElement('iframe');
+          frame.src = play.dataset.video!;
+          frame.allow = 'autoplay; fullscreen; picture-in-picture';
+          frame.allowFullscreen = true;
+          frame.title = play.getAttribute('aria-label') || 'Video';
+          play.replaceWith(frame);
+        }
+      }, true);
+
+      // Project covers lean toward the pointer. Mouse only, and not when motion is turned down.
+      const canTilt = matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let tilted: HTMLElement | null = null;
+      const untilt = () => {
+        if (!tilted) return;
+        tilted.classList.remove('tilting');
+        for (const p of ['--rx', '--ry', '--px', '--py', '--sx']) tilted.style.removeProperty(p);
+        tilted = null;
+      };
+      if (canTilt) {
+        document.addEventListener('pointermove', (e) => {
+          const link = (e.target as HTMLElement).closest<HTMLElement>('.card a');
+          if (link !== tilted) untilt();
+          if (!link) return;
+          const box = link.querySelector('.card-img')?.getBoundingClientRect();
+          if (!box) return;
+          const nx = Math.max(-0.5, Math.min(0.5, (e.clientX - box.left) / box.width - 0.5));
+          const ny = Math.max(-0.5, Math.min(0.5, (e.clientY - box.top) / box.height - 0.5));
+          tilted = link;
+          link.classList.add('tilting');
+          link.style.setProperty('--ry', (nx * 13).toFixed(2) + 'deg');
+          link.style.setProperty('--rx', (-ny * 10).toFixed(2) + 'deg');
+          link.style.setProperty('--px', (-nx * 14).toFixed(1) + 'px');
+          link.style.setProperty('--py', (-ny * 14).toFixed(1) + 'px');
+          link.style.setProperty('--sx', (-nx * 28).toFixed(1) + 'px');
+        });
+        document.addEventListener('pointerleave', untilt);
+        document.addEventListener('astro:before-swap', untilt);
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (!lb()?.open) return;
+        if (e.key === 'ArrowRight') showImage(lbIndex + 1);
+        if (e.key === 'ArrowLeft') showImage(lbIndex - 1);
+      });
+    </script>
+  </body>
+</html>

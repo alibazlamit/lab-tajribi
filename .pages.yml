@@ -1,0 +1,167 @@
+# Editor forms for Pages CMS (https://app.pagescms.org).
+# Saving a form commits to this repo, and the site rebuilds itself in about 2 minutes.
+
+media:
+  input: src/assets
+  output: /src/assets
+  categories: [image]
+
+content:
+  - name: projects
+    label: Projects
+    type: collection
+    path: src/content/projects
+    filename: '{primary}.md'
+    view:
+      fields: [title, year, published]
+      primary: title
+      sort: [order, title, year]
+      search: [title]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: published
+        label: Published
+        description: Turn off to hide this project from the site without deleting it.
+        type: boolean
+        default: true
+      - name: pinned
+        label: Pin to top
+        description: Pinned projects come first on the Projects page.
+        type: boolean
+        default: false
+      - name: order
+        label: Position
+        description: Lower numbers come first. Leave 0 to put a new project at the top.
+        type: number
+        default: 0
+      - name: year
+        label: Year
+        description: 'For example 2025, or 2019 - 2020.'
+        type: string
+      - name: categories
+        label: Kind of work
+        type: select
+        options:
+          multiple: true
+          values:
+            - { value: animation, label: Animation }
+            - { value: art-curation, label: Art curation }
+            - { value: community-engagement, label: Community engagement }
+            - { value: gaming-technology, label: Gaming technology }
+            - { value: interactive-installation, label: Interactive installation }
+            - { value: video-art, label: Video art }
+      - name: cover
+        label: Cover image
+        description: Shown on the Projects page and at the top of the project.
+        type: image
+        options:
+          path: src/assets/projects
+      - name: summary
+        label: Short summary
+        description: One or two sentences. Used by search engines and when the page is shared.
+        type: text
+      - name: details
+        label: Facts
+        description: 'Short facts shown beside the text, for example Collaboration: DADAA Gallery.'
+        type: object
+        list: true
+        fields:
+          - { name: label, label: Label, type: string }
+          - { name: value, label: Value, type: string }
+      - name: body
+        label: Text
+        type: rich-text
+      - name: gallery
+        label: Gallery
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: Image
+            type: image
+            options:
+              path: src/assets/projects
+          - { name: caption, label: Caption, type: string }
+      - name: videos
+        label: Videos
+        description: Paste YouTube or Vimeo links, one per row.
+        type: string
+        list: true
+
+  - name: photography
+    label: Photography
+    type: file
+    path: src/content/pages/photography.md
+    fields:
+      - { name: title, label: Title, type: string }
+      - { name: body, label: Text, type: rich-text }
+      - name: gallery
+        label: Photographs
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: Image
+            type: image
+            options:
+              path: src/assets/pages/photography
+          - name: group
+            label: Theme
+            description: 'Photographs with the same theme are shown together, for example Faces.'
+            type: string
+          - { name: caption, label: Caption, type: string }
+
+  - name: about
+    label: About Rusaila
+    type: file
+    path: src/content/pages/about.md
+    fields:
+      - { name: title, label: Title, type: string }
+      - { name: body, label: Text, type: rich-text }
+
+  - name: cv
+    label: Artist C.V.
+    type: file
+    path: src/content/pages/artist-c-v.md
+    fields:
+      - { name: title, label: Title, type: string }
+      - { name: body, label: Text, type: rich-text }
+
+  - name: research
+    label: Research
+    type: file
+    path: src/content/pages/research.md
+    fields:
+      - { name: title, label: Title, type: string }
+      - { name: body, label: Text, type: rich-text }
+
+  - name: contact
+    label: Contact details
+    type: file
+    path: src/content/pages/contact.md
+    fields:
+      - { name: body, label: Details, type: rich-text }
+
+  - name: settings
+    label: Site settings
+    type: file
+    path: src/content/site/settings.json
+    fields:
+      - { name: title, label: Site name, type: string }
+      - { name: tagline, label: Tagline, type: string }
+      - { name: intro, label: Intro line, type: string }
+      - { name: contactHeading, label: Contact page heading, type: string }
+      - { name: contactSub, label: Contact page sub-heading, type: string }
+      - name: social
+        label: Social links
+        type: object
+        list: true
+        fields:
+          - { name: name, label: Name, type: string }
+          - { name: url, label: Link, type: string }

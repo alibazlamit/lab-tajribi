@@ -1,0 +1,28 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { settings } from '../lib/site';
+
+const entry = await getEntry('pages', 'contact');
+const { Content } = entry ? await render(entry) : { Content: null };
+const email = (entry?.body ?? '').match(/[\w.+-]+@[\w-]+\.[\w.-]+/)?.[0];
+const social = settings.social.filter((s) => s.name !== 'email');
+---
+
+<Base title="Contact">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{settings.contactHeading || 'Contact'}</h1>
+      {settings.contactSub && <p class="meta">{settings.contactSub}</p>}
+    </header>
+    <div class="contact">
+      <div>
+        {email && <a class="big-link" href={`mailto:${email}`}>{email}</a>}
+        <div class="social">
+          {social.map((s) => <a href={s.url} rel="noopener">{s.name === 'twitter' ? 'X / Twitter' : s.name}</a>)}
+        </div>
+      </div>
+      <div class="prose">{Content && <Content />}</div>
+    </div>
+  </div>
+</Base>

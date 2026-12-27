@@ -1,0 +1,336 @@
+---
+// The star motif as a piece of embroidered cloth in 3D.
+// The flat SVG is the default; the canvas takes over once the script runs.
+import Tatreez from './Tatreez.astro';
+---
+
+<div class="cloth" data-cloth>
+  <div class="cloth-flat"><Tatreez /></div>
+  <canvas aria-hidden="true"></canvas>
+  <p class="cloth-hint">Move across the cloth. Click to send a ripple.</p>
+</div>
+
+<style>
+  .cloth {
+    position: relative;
+    aspect-ratio: 1;
+    width: 100%;
+    touch-action: pan-y;
+  }
+  .cloth-flat {
+    padding: 12%;
+  }
+  canvas {
+    position: absolute;
+    inset: -14%;
+    width: 128%;
+    height: 128%;
+    display: none;
+    cursor: crosshair;
+  }
+  .cloth[data-live] canvas {
+    display: block;
+  }
+  .cloth[data-live] .cloth-flat {
+    visibility: hidden;
+  }
+  .cloth-hint {
+    position: absolute;
+    inset: auto 0 -1.6rem 0;
+    margin: 0;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.6s 2.4s;
+    pointer-events: none;
+  }
+  .cloth[data-live] .cloth-hint {
+    opacity: 1;
+  }
+  .cloth[data-touched] .cloth-hint {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+  @media (hover: none), (max-width: 760px), (prefers-reduced-motion: reduce) {
+    .cloth-hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { GRID, stitches, type Tone } from '../lib/motif';
+
+  const HALF = GRID / 2;
+  const LIFT = 0.42; // how far the thread sits above the cloth, in cells
+  const ARM = 0.36; // half length of one stitch arm, in cells
+
+  interface Ripple {
+    u: number;
+    v: number;
+    t: number;
+  }
+
+  function start(root: HTMLElement) {
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let colors = readColors();
+    function readColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const v = (n: string) => cs.getPropertyValue(n).trim();
+      return {
+        red: v('--crimson'),
+        ink: v('--ink'),
+        lime: v('--lime-thread'),
+        cloth: v('--wash'),
+        weave: v('--line'),
+        dark: document.documentElement.dataset.theme === 'dark',
+      };
+    }
+    const themeWatch = new MutationObserver(() => {
+      colors = readColors();
+      if (!running) draw(performance.now());
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    let W = 0;
+    let H = 0;
+    let scale = 1;
+    function resize() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = canvas.getBoundingClientRect();
+      W = r.width;
+      H = r.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scale = Math.min(W, H) / (GRID * 1.9);
+    }
+
+    // Resting pose: the cloth lies tilted away from the viewer and turned slightly.
+    const rest = { ax: 0.86, ay: 0, az: -0.3 };
+    const pose = { ...rest };
+    const aim = { ...rest };
+    const pointer = { u: 0, v: 0, on: 0, onAim: 0 };
+    const ripples: Ripple[] = [];
+    const t0 = performance.now();
+
+    let sx = 1, cx = 0, sy = 0, cy = 1, sz = 0, cz = 1;
+    function setPose() {
+      sx = Math.sin(pose.ax); cx = Math.cos(pose.ax);
+      sy = Math.sin(pose.ay); cy = Math.cos(pose.ay);
+      sz = Math.sin(pose.az); cz = Math.cos(pose.az);
+    }
+    const out = { x: 0, y: 0 };
+    function project(u: number, v: number, z: number) {
+      // turn on the cloth plane, tilt back, swing sideways, then perspective
+      const x1 = u * cz - v * sz;
+      const y1 = u * sz + v * cz;
+      const y2 = y1 * cx - z * sx;
+      const z2 = y1 * sx + z * cx;
+      const x3 = x1 * cy + z2 * sy;
+      const z3 = -x1 * sy + z2 * cy;
+      const p = 62 / (62 - z3);
+      out.x = W / 2 + x3 * scale * p;
+      out.y = H * 0.5 + y2 * scale * p;
+      return out;
+    }
+    // Screen point back to cloth coordinates, treating the cloth as flat.
+    function unproject(px: number, py: number) {
+      const o = project(0, 0, 0); const ox = o.x, oy = o.y;
+      const a = project(1, 0, 0); const ax = a.x - ox, ay = a.y - oy;
+      const b = project(0, 1, 0); const bx = b.x - ox, by = b.y - oy;
+      const det = ax * by - bx * ay || 1;
+      const dx = px - ox, dy = py - oy;
+      return { u: (dx * by - bx * dy) / det, v: (ax * dy - dx * ay) / det };
+    }
+
+    let now = 0;
+    function height(u: number, v: number) {
+      // slow breathing, so the cloth is never perfectly still
+      let z = Math.sin(u * 0.22 + now * 0.0007) * Math.cos(v * 0.19 - now * 0.0005) * 0.45;
+      if (pointer.on > 0.01) {
+        const d2 = (u - pointer.u) ** 2 + (v - pointer.v) ** 2;
+        z -= pointer.on * 2.1 * Math.exp(-d2 / 26); // a finger pressing the cloth down
+      }
+      for (const r of ripples) {
+        const age = (now - r.t) / 1000;
+        const d = Math.hypot(u - r.u, v - r.v);
+        const front = d - age * 13;
+        z += Math.sin(front * 0.9) * Math.exp(-(front * front) / 22) * 1.5 * Math.exp(-age * 1.3);
+      }
+      return z;
+    }
+
+    const tones: Tone[] = ['red', 'ink', 'lime'];
+    function draw(time: number) {
+      now = time;
+      setPose();
+      const c = ctx!;
+      c.clearRect(0, 0, W, H);
+      const E = HALF + 1.2;
+
+      // cloth: outline follows the height field so the edge waves with the surface
+      c.beginPath();
+      const steps = 24;
+      const edge = (u: number, v: number, first: boolean) => {
+        const p = project(u, v, height(u, v));
+        first ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y);
+      };
+      for (let i = 0; i <= steps; i++) edge(-E + (2 * E * i) / steps, -E, i === 0);
+      for (let i = 1; i <= steps; i++) edge(E, -E + (2 * E * i) / steps, false);
+      for (let i = 1; i <= steps; i++) edge(E - (2 * E * i) / steps, E, false);
+      for (let i = 1; i < steps; i++) edge(-E, E - (2 * E * i) / steps, false);
+      c.closePath();
+      c.save();
+      c.shadowColor = colors.dark ? 'rgba(0,0,0,.55)' : 'rgba(126,0,41,.16)';
+      c.shadowBlur = scale * 2.6;
+      c.shadowOffsetY = scale * 1.5;
+      c.fillStyle = colors.cloth;
+      c.fill();
+      c.restore();
+
+      // weave: one hole at every crossing of the grid
+      c.fillStyle = colors.weave;
+      const hole = Math.max(1, scale * 0.11);
+      c.beginPath();
+      for (let gy = 0; gy <= GRID; gy++) {
+        for (let gx = 0; gx <= GRID; gx++) {
+          const u = gx - HALF, v = gy - HALF;
+          const p = project(u, v, height(u, v));
+          c.rect(p.x - hole / 2, p.y - hole / 2, hole, hole);
+        }
+      }
+      c.fill();
+
+      // stitches, counted outwards from the centre on first load
+      const elapsed = time - t0 - 250;
+      const shadow = new Path2D();
+      const thread: Record<Tone, Path2D> = { red: new Path2D(), ink: new Path2D(), lime: new Path2D() };
+      const shine = new Path2D();
+      for (const st of stitches) {
+        const k = reduce ? 1 : Math.min(1, Math.max(0, (elapsed - st.i * 4.5) / 420));
+        if (k <= 0) continue;
+        const ease = 1 - Math.pow(1 - k, 3);
+        const u = st.x + 0.5 - HALF, v = st.y + 0.5 - HALF;
+        const arm = ARM * ease;
+        const drop = (1 - ease) * 5;
+        for (let d = 0; d < 2; d++) {
+          const dv = d === 0 ? arm : -arm;
+          const z1 = height(u - arm, v - dv), z2 = height(u + arm, v + dv);
+          let p = project(u - arm, v - dv, z1); const ax = p.x, ay = p.y;
+          p = project(u + arm, v + dv, z2); const bx = p.x, by = p.y;
+          shadow.moveTo(ax, ay); shadow.lineTo(bx, by);
+          p = project(u - arm, v - dv, z1 + LIFT + drop); const tx = p.x, ty = p.y;
+          p = project(u + arm, v + dv, z2 + LIFT + drop); const wx = p.x, wy = p.y;
+          thread[st.tone].moveTo(tx, ty); thread[st.tone].lineTo(wx, wy);
+          const off = scale * 0.07;
+          shine.moveTo(tx + (wx - tx) * 0.2, ty + (wy - ty) * 0.2 - off);
+          shine.lineTo(tx + (wx - tx) * 0.62, ty + (wy - ty) * 0.62 - off);
+        }
+      }
+      c.lineCap = 'round';
+      c.lineWidth = scale * 0.3;
+      c.strokeStyle = colors.dark ? 'rgba(0,0,0,.5)' : 'rgba(60,10,30,.2)';
+      c.stroke(shadow);
+      c.lineWidth = scale * 0.27;
+      for (const tone of tones) {
+        c.strokeStyle = colors[tone];
+        c.stroke(thread[tone]);
+      }
+      c.lineWidth = scale * 0.07;
+      c.strokeStyle = 'rgba(255,255,255,.34)';
+      c.stroke(shine);
+    }
+
+    let running = false;
+    let visible = true;
+    let frame = 0;
+    function tick(time: number) {
+      const ease = 0.07;
+      pose.ax += (aim.ax - pose.ax) * ease;
+      pose.ay += (aim.ay - pose.ay) * ease;
+      pose.az += (aim.az - pose.az) * ease;
+      pointer.on += (pointer.onAim - pointer.on) * 0.12;
+      while (ripples.length && time - ripples[0].t > 4200) ripples.shift();
+      draw(time);
+      frame = running ? requestAnimationFrame(tick) : 0;
+    }
+    function setRunning(on: boolean) {
+      if (reduce) return;
+      if (on && !running) {
+        running = true;
+        frame = requestAnimationFrame(tick);
+      } else if (!on && running) {
+        running = false;
+        cancelAnimationFrame(frame);
+      }
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      const nx = (px / r.width) * 2 - 1, ny = (py / r.height) * 2 - 1;
+      aim.ay = rest.ay + nx * 0.42;
+      aim.ax = rest.ax - ny * 0.3;
+      aim.az = rest.az + nx * 0.1;
+      const p = unproject(px, py);
+      pointer.u = p.u;
+      pointer.v = p.v;
+      pointer.onAim = Math.abs(p.u) < HALF + 3 && Math.abs(p.v) < HALF + 3 ? 1 : 0;
+      root.dataset.touched = '';
+    });
+    canvas.addEventListener('pointerleave', () => {
+      Object.assign(aim, rest);
+      pointer.onAim = 0;
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const p = unproject(e.clientX - r.left, e.clientY - r.top);
+      ripples.push({ u: p.u, v: p.v, t: performance.now() });
+      if (ripples.length > 5) ripples.shift();
+      root.dataset.touched = '';
+      if (reduce) draw(performance.now());
+    });
+
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      setRunning(visible && !document.hidden);
+    });
+    io.observe(root);
+    const onVisibility = () => setRunning(visible && !document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (!running) draw(performance.now());
+    });
+    ro.observe(canvas);
+
+    root.dataset.live = '';
+    resize();
+    draw(performance.now());
+    setRunning(true);
+
+    // Stop cleanly when the page is swapped out by a page transition.
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        setRunning(false);
+        io.disconnect();
+        ro.disconnect();
+        themeWatch.disconnect();
+        document.removeEventListener('visibilitychange', onVisibility);
+      },
+      { once: true },
+    );
+  }
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-cloth]:not([data-live])').forEach(start);
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

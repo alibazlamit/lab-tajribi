@@ -1,0 +1,98 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import Videos from '../../components/Videos.astro';
+import { categoryLabel, getProjects, image, url } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      prev: projects[(i - 1 + projects.length) % projects.length],
+      next: projects[(i + 1) % projects.length],
+    },
+  }));
+}
+
+const { project, prev, next } = Astro.props;
+const { data } = project;
+const { Content } = await render(project);
+const cover = image(data.cover) ?? image(data.gallery?.[0]?.image);
+const gallery = (data.gallery ?? []).filter((g) => image(g.image) && image(g.image) !== cover);
+const cats = data.categories ?? [];
+const details = (data.details ?? []).filter((d) => d.label && d.value);
+---
+
+<Base title={data.title} description={data.summary ?? undefined} image={cover?.src}>
+  <article>
+    <header class="wrap page-head">
+      <h1>{data.title}</h1>
+      <p class="meta">{[cats.map(categoryLabel).join(', '), data.year].filter(Boolean).join(', ')}</p>
+    </header>
+
+    {
+      cover && (
+        <div class="wrap">
+          <div class="cover">
+            <Image
+              src={cover}
+              alt={`${data.title}, cover image`}
+              widths={[640, 960, 1400, 2000]}
+              quality={70}
+              sizes="100vw"
+              loading="eager"
+              fetchpriority="high"
+              transition:name={`cover-${project.id}`}
+            />
+          </div>
+        </div>
+      )
+    }
+
+    <div class="wrap project-body">
+      <dl class="facts">
+        {data.year && (
+          <>
+            <dt>Year</dt>
+            <dd>{data.year}</dd>
+          </>
+        )}
+        {details.map((d) => (
+          <>
+            <dt>{d.label}</dt>
+            <dd>{d.value}</dd>
+          </>
+        ))}
+        {cats.length > 0 && (
+          <>
+            <dt>Kind</dt>
+            <dd>{cats.map(categoryLabel).join(', ')}</dd>
+          </>
+        )}
+      </dl>
+      <div class="prose"><Content /></div>
+    </div>
+
+    <div class="wrap">
+      <Videos links={data.videos ?? []} title={data.title} />
+      <Gallery items={gallery} alt={data.title} />
+    </div>
+
+    <nav class="wrap" aria-label="More projects">
+      <div class="pager">
+        <a href={url(`/portfolio/${prev.id}/`)}>
+          <span>Previous project</span>
+          <strong>{prev.data.title}</strong>
+        </a>
+        <a href={url(`/portfolio/${next.id}/`)}>
+          <span>Next project</span>
+          <strong>{next.data.title}</strong>
+        </a>
+      </div>
+    </nav>
+  </article>
+</Base>

@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Tatreez from '../components/Tatreez.astro';
+import { url } from '../lib/site';
+---
+
+<Base title="Page not found">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1 style="font-size:clamp(2.6rem,8vw,7rem)">This thread ends here.</h1>
+        <p>The page you asked for does not exist or has moved. <a href={url('/')} style="color:var(--crimson)">See all projects</a>.</p>
+      </div>
+      <div class="hero-motif"><Tatreez /></div>
+    </section>
+  </div>
+</Base>

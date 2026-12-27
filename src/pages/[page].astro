@@ -1,0 +1,37 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/site';
+
+export function getStaticPaths() {
+  return ['about', 'research', 'artist-c-v'].map((page) => ({ params: { page } }));
+}
+
+const { page } = Astro.params;
+const entry = await getEntry('pages', page);
+if (!entry) throw new Error(`Missing content file: src/content/pages/${page}.md`);
+const { Content } = await render(entry);
+---
+
+<Base title={entry.data.title}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{entry.data.title}</h1>
+      {
+        page === 'about' && (
+          <p class="meta">
+            <a href={url('/artist-c-v/')}>Read the artist C.V.</a>
+          </p>
+        )
+      }
+      {
+        page === 'artist-c-v' && (
+          <p class="meta">
+            <a href={url('/about/')}>Back to About Rusaila</a>
+          </p>
+        )
+      }
+    </header>
+    <div class="prose" style="padding-bottom:5rem"><Content /></div>
+  </div>
+</Base>

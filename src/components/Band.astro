@@ -1,0 +1,51 @@
+---
+// A narrow cross-stitch border, used where one section ends and another begins.
+const id = 'band-' + Math.random().toString(36).slice(2, 8);
+const U = 6;
+// One repeat of the border: a small diamond between two single stitches.
+const cells: [number, number, string][] = [
+  [0, 2, 'ink'],
+  [3, 0, 'red'],
+  [2, 1, 'red'],
+  [4, 1, 'red'],
+  [1, 2, 'red'],
+  [3, 2, 'lime'],
+  [5, 2, 'red'],
+  [2, 3, 'red'],
+  [4, 3, 'red'],
+  [3, 4, 'red'],
+];
+---
+
+<svg class="band" height={U * 5} width="100%" aria-hidden="true">
+  <defs>
+    <pattern id={id} width={U * 7} height={U * 5} patternUnits="userSpaceOnUse">
+      {
+        cells.map(([x, y, tone]) => (
+          <path class={`b-${tone}`} d={`M${x * U + 1.2} ${y * U + 1.2}l3.6 3.6m0-3.6l-3.6 3.6`} />
+        ))
+      }
+    </pattern>
+  </defs>
+  <rect width="100%" height={U * 5} fill={`url(#${id})`}></rect>
+</svg>
+
+<style>
+  .band {
+    display: block;
+  }
+  path {
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .b-red {
+    stroke: var(--crimson);
+  }
+  .b-ink {
+    stroke: var(--ink);
+  }
+  .b-lime {
+    stroke: var(--lime-thread);
+  }
+</style>

@@ -1,0 +1,117 @@
+{
+  "projects": [
+    {
+      "slug": "moon-of-17400-tears",
+      "images": 5,
+      "videos": 0,
+      "words": 635
+    },
+    {
+      "slug": "palestinian-threads-and-stitches",
+      "images": 9,
+      "videos": 0,
+      "words": 509
+    },
+    {
+      "slug": "re-visit-palestine",
+      "images": 6,
+      "videos": 0,
+      "words": 402
+    },
+    {
+      "slug": "my-grief",
+      "images": 6,
+      "videos": 0,
+      "words": 201
+    },
+    {
+      "slug": "symbiosis-living-through-art",
+      "images": 7,
+      "videos": 0,
+      "words": 385
+    },
+    {
+      "slug": "my-homelands",
+      "images": 3,
+      "videos": 0,
+      "words": 177
+    },
+    {
+      "slug": "no-added-sugar",
+      "images": 9,
+      "videos": 0,
+      "words": 777
+    },
+    {
+      "slug": "techno-me",
+      "images": 9,
+      "videos": 1,
+      "words": 262
+    },
+    {
+      "slug": "eid-greetings",
+      "images": 0,
+      "videos": 2,
+      "words": 128
+    },
+    {
+      "slug": "through-the-veil",
+      "images": 7,
+      "videos": 0,
+      "words": 277
+    },
+    {
+      "slug": "nature-replay",
+      "images": 5,
+      "videos": 1,
+      "words": 254
+    },
+    {
+      "slug": "inflectingspace",
+      "images": 6,
+      "videos": 1,
+      "words": 179
+    },
+    {
+      "slug": "synquest",
+      "images": 0,
+      "videos": 0,
+      "words": 345
+    },
+    {
+      "slug": "card-maze",
+      "images": 0,
+      "videos": 1,
+      "words": 105
+    }
+  ],
+  "pages": [
+    {
+      "slug": "about",
+      "images": 0,
+      "words": 544
+    },
+    {
+      "slug": "research",
+      "images": 0,
+      "words": 808
+    },
+    {
+      "slug": "artist-c-v",
+      "images": 0,
+      "words": 347
+    },
+    {
+      "slug": "photography",
+      "images": 48,
+      "words": 164
+    },
+    {
+      "slug": "contact",
+      "images": 0,
+      "words": 17
+    }
+  ],
+  "images": 127,
+  "failedImages": []
+}

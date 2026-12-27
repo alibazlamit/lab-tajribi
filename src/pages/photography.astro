@@ -1,0 +1,33 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Gallery from '../components/Gallery.astro';
+
+const entry = await getEntry('pages', 'photography');
+if (!entry) throw new Error('Missing content file: src/content/pages/photography.md');
+const { Content } = await render(entry);
+
+const groups = new Map<string, { image?: string | null; caption?: string | null }[]>();
+for (const item of entry.data.gallery ?? []) {
+  const key = item.group || '';
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key)!.push(item);
+}
+---
+
+<Base title={entry.data.title || 'Photography'}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{entry.data.title || 'Photography'}</h1>
+    </header>
+    <div class="prose" style="padding-bottom:2.5rem"><Content /></div>
+    {
+      [...groups].map(([name, items]) => (
+        <section>
+          {name && <h2 class="group-title">{name}</h2>}
+          <Gallery items={items} alt={name || 'Photograph'} />
+        </section>
+      ))
+    }
+  </div>
+</Base>

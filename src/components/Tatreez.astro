@@ -1,0 +1,72 @@
+---
+// The star motif as a flat drawing. Each cell is one stitch, drawn as two crossed threads.
+import { GRID, stitches } from '../lib/motif';
+interface Props {
+  animate?: boolean;
+  class?: string;
+}
+const { animate = false, class: className = '' } = Astro.props;
+
+const N = GRID;
+const U = 10;
+---
+
+<svg
+  class:list={['tatreez', animate && 'tatreez-animate', className]}
+  viewBox={`0 0 ${N * U} ${N * U}`}
+  role="img"
+  aria-label="Cross-stitch star motif"
+>
+  {
+    stitches.map((st) => (
+      <path
+        class={`st st-${st.tone}`}
+        style={animate ? `--i:${st.i}` : undefined}
+        d={`M${st.x * U + 1.8} ${st.y * U + 1.8}l6.4 6.4m0-6.4l-6.4 6.4`}
+      />
+    ))
+  }
+</svg>
+
+<style>
+  .tatreez {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .st {
+    fill: none;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+  .st-red {
+    stroke: var(--crimson);
+  }
+  .st-ink {
+    stroke: var(--ink);
+  }
+  .st-lime {
+    stroke: var(--lime-thread);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tatreez-animate .st {
+      opacity: 0;
+      animation: stitch 260ms ease-out forwards;
+      animation-delay: calc(var(--i) * 5ms + 150ms);
+    }
+  }
+  @keyframes stitch {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .st {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+</style>

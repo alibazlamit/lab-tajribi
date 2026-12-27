@@ -1,0 +1,21 @@
+{
+  "title": "Lab Tajribi",
+  "tagline": "Lab Tajribi | Rusaila Bazlamit - Creative Expressions by Rusaila Bazlamit",
+  "intro": "Lab Tajribi | Creative Expressions by Rusaila Bazlamit",
+  "contactHeading": "Let's keep in touch.",
+  "contactSub": "And make sure to follow my social networks.",
+  "social": [
+    {
+      "name": "twitter",
+      "url": "https://twitter.com/rusailabazlamit"
+    },
+    {
+      "name": "instagram",
+      "url": "https://www.instagram.com/rusailabazlamit/"
+    },
+    {
+      "name": "linkedin",
+      "url": "https://www.linkedin.com/in/rusaila-bazlamit-569a1710/"
+    }
+  ]
+}
